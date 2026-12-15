@@ -1,0 +1,122 @@
+; Pure Kotoba S-form Companion Ontology for cloud-itonami/app-itonami-cloud-itonami-isic-8413
+; Conforms to kotoba/oac/v1 S-form (zero EDN reader tags, Data != Authority).
+; Primary executable OSDK SSOT: osdk/ontology.mts + osdk/runtime.mts
+
+(ontology cloud.itonami.economyregulationcomplianceadmin.ontology
+  (:version 1)
+  (:schema-version "kotoba/oac/v1")
+  (:status :active-companion)
+  (:as-of "2026-12-15")
+  (:authority "cloud-itonami/app-itonami-cloud-itonami-isic-8413")
+  (:iri-base "https://itonami.cloud/ns/economy-regulation-compliance-admin#")
+
+  (class :economy-regulation-compliance-admin/RegistrationRecord
+    (:extends [:kotoba/Resource])
+    (:implements [:economy-regulation-compliance-admin/DomainGovernedArtifact])
+    (:primary-key :economy-regulation-compliance-admin/entityId)
+    (:required [:economy-regulation-compliance-admin/entityId :economy-regulation-compliance-admin/businessName :economy-regulation-compliance-admin/registrationNumber :economy-regulation-compliance-admin/incorporationDate :economy-regulation-compliance-admin/verificationStatus :economy-regulation-compliance-admin/isVerified])
+    (:invariant "Every action must be evaluated against the active GovernorPolicy before execution; actions matching forbiddenOperations are permanently reje")
+    (:meaning "Enforces that no action exceeds the governor policy's scope boundaries or triggers forbidden operations."))
+
+  (class :economy-regulation-compliance-admin/PermitApplication
+    (:extends [:kotoba/Resource])
+    (:implements [:economy-regulation-compliance-admin/DomainGovernedArtifact])
+    (:primary-key :economy-regulation-compliance-admin/entityId)
+    (:required [:economy-regulation-compliance-admin/entityId :economy-regulation-compliance-admin/applicationType :economy-regulation-compliance-admin/submittedDate :economy-regulation-compliance-admin/processingStage :economy-regulation-compliance-admin/documentCount :economy-regulation-compliance-admin/isComplete])
+    (:invariant "An actor must present a valid identity credential before any regulated operation; identity is bound to the governor policy scope.")
+    (:meaning "Establishes and validates the identity of the regulated actor performing administrative operations."))
+
+  (class :economy-regulation-compliance-admin/EconomicDataEntry
+    (:extends [:kotoba/Resource])
+    (:implements [:economy-regulation-compliance-admin/DomainGovernedArtifact])
+    (:primary-key :economy-regulation-compliance-admin/entityId)
+    (:required [:economy-regulation-compliance-admin/entityId :economy-regulation-compliance-admin/dataCategory :economy-regulation-compliance-admin/reportedValue :economy-regulation-compliance-admin/reportingPeriod :economy-regulation-compliance-admin/collectedAt :economy-regulation-compliance-admin/isFlaggedForReview])
+    (:invariant "Audit entries are append-only; once sealed, entries cannot be modified or deleted, ensuring regulatory transparency.")
+    (:meaning "Maintains an append-only, tamper-evident log of all administrative actions for compliance documentation."))
+
+  (class :economy-regulation-compliance-admin/ComplianceComplaint
+    (:extends [:kotoba/Resource])
+    (:implements [:economy-regulation-compliance-admin/DomainGovernedArtifact])
+    (:primary-key :economy-regulation-compliance-admin/entityId)
+    (:required [:economy-regulation-compliance-admin/entityId :economy-regulation-compliance-admin/complaintType :economy-regulation-compliance-admin/filedDate :economy-regulation-compliance-admin/escalationLevel :economy-regulation-compliance-admin/severityScore :economy-regulation-compliance-admin/isOpen])
+    (:invariant "All records must satisfy their object type's primary key uniqueness and property constraints before persistence.")
+    (:meaning "Persists business registration, permit, and complaint records with referential integrity across the ontology."))
+
+  (class :economy-regulation-compliance-admin/AuditTrailEntry
+    (:extends [:kotoba/Resource])
+    (:implements [:economy-regulation-compliance-admin/DomainGovernedArtifact])
+    (:primary-key :economy-regulation-compliance-admin/entityId)
+    (:required [:economy-regulation-compliance-admin/entityId :economy-regulation-compliance-admin/actionType :economy-regulation-compliance-admin/actorId :economy-regulation-compliance-admin/occurredAt :economy-regulation-compliance-admin/payloadHash :economy-regulation-compliance-admin/isImmutable])
+    (:invariant "A probe must return exit code 0 with valid measurement data; exit code 2 indicates measurement failure and halts dependent operations.")
+    (:meaning "Measures and validates the physical-AI bot's operational parameters against the physics specification."))
+
+  (class :economy-regulation-compliance-admin/GovernorPolicy
+    (:extends [:kotoba/Resource])
+    (:implements [:economy-regulation-compliance-admin/DomainGovernedArtifact])
+    (:primary-key :economy-regulation-compliance-admin/entityId)
+    (:required [:economy-regulation-compliance-admin/entityId :economy-regulation-compliance-admin/policyName :economy-regulation-compliance-admin/scopeDescription :economy-regulation-compliance-admin/forbiddenOperations :economy-regulation-compliance-admin/enforcementLevel :economy-regulation-compliance-admin/isActive])
+    (:invariant "Data != Authority; requires VALIDATE_ONLY before execution.")
+    (:meaning "A governance policy defining the scope, boundaries, and constraints for the regulated actor."))
+
+  (relation :economy-regulation-compliance-admin/registrationHasPermitApplication
+    (:from :economy-regulation-compliance-admin/RegistrationRecord)
+    (:to :economy-regulation-compliance-admin/PermitApplication)
+    (:foreign-key :economy-regulation-compliance-admin/entityId))
+
+  (relation :economy-regulation-compliance-admin/registrationHasEconomicData
+    (:from :economy-regulation-compliance-admin/RegistrationRecord)
+    (:to :economy-regulation-compliance-admin/EconomicDataEntry)
+    (:foreign-key :economy-regulation-compliance-admin/entityId))
+
+  (relation :economy-regulation-compliance-admin/complaintReferencesRegistration
+    (:from :economy-regulation-compliance-admin/ComplianceComplaint)
+    (:to :economy-regulation-compliance-admin/RegistrationRecord)
+    (:foreign-key :economy-regulation-compliance-admin/entityId))
+
+  (relation :economy-regulation-compliance-admin/auditTrailCoversEntity
+    (:from :economy-regulation-compliance-admin/AuditTrailEntry)
+    (:to :economy-regulation-compliance-admin/RegistrationRecord)
+    (:foreign-key :economy-regulation-compliance-admin/entityId))
+
+  (relation :economy-regulation-compliance-admin/governorPolicyGovernsActor
+    (:from :economy-regulation-compliance-admin/GovernorPolicy)
+    (:to :economy-regulation-compliance-admin/AuditTrailEntry)
+    (:foreign-key :economy-regulation-compliance-admin/entityId))
+
+  (action :economy-regulation-compliance-admin/verify-registration
+    (:target :economy-regulation-compliance-admin/RegistrationRecord)
+    (:execution-protocol :validate-only-then-execute)
+    (:authority :none-data-only)
+    (:meaning "Marks a business registration record as verified after document review and identity checks."))
+
+  (action :economy-regulation-compliance-admin/intake-permit-application
+    (:target :economy-regulation-compliance-admin/PermitApplication)
+    (:execution-protocol :validate-only-then-execute)
+    (:authority :none-data-only)
+    (:meaning "Accepts a new permit application into the processing queue and logs the intake event."))
+
+  (action :economy-regulation-compliance-admin/log-economic-data
+    (:target :economy-regulation-compliance-admin/EconomicDataEntry)
+    (:execution-protocol :validate-only-then-execute)
+    (:authority :none-data-only)
+    (:meaning "Records a new economic statistics data point and flags anomalies for review."))
+
+  (action :economy-regulation-compliance-admin/escalate-complaint
+    (:target :economy-regulation-compliance-admin/ComplianceComplaint)
+    (:execution-protocol :validate-only-then-execute)
+    (:authority :none-data-only)
+    (:meaning "Increases the escalation level of a compliance complaint and notifies the governor."))
+
+  (action :economy-regulation-compliance-admin/seal-audit-entry
+    (:target :economy-regulation-compliance-admin/AuditTrailEntry)
+    (:execution-protocol :validate-only-then-execute)
+    (:authority :none-data-only)
+    (:meaning "Marks an audit trail entry as immutable, preventing further modification."))
+
+  (action :economy-regulation-compliance-admin/activate-governor-policy
+    (:target :economy-regulation-compliance-admin/GovernorPolicy)
+    (:execution-protocol :validate-only-then-execute)
+    (:authority :none-data-only)
+    (:meaning "Enables a governor policy to enforce scope boundaries and forbidden operations."))
+
+)
